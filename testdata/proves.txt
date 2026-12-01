@@ -1,0 +1,2 @@
+The project shipped milestone one on the first of March. The release notes for
+version 1.0 are published, and the changelog lists every fix that went into it.
