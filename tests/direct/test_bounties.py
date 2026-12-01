@@ -98,7 +98,7 @@ def test_a_refused_bounty_becomes_a_credit(
 ):
     contract = _deployed(direct_deploy)
 
-    assert _opened(direct_vm, contract, direct_alice, direct_bob, value=BUDGET - 1) == "credit"
+    assert _opened(direct_vm, contract, direct_alice, direct_bob, value=199) == "credit"
     assert _opened(direct_vm, contract, direct_alice, direct_bob, value=20001) == "credit"
     assert _opened(direct_vm, contract, direct_alice, direct_bob, title="soon") == "credit"
     assert (
@@ -205,12 +205,12 @@ def test_a_refused_bounty_becomes_a_credit(
     # One below the floor, one above the cap, and nine refusals of a whole
     # budget: every one of them is money the sender still owns.
     credit = contract.get_credit(direct_alice)
-    assert credit == (BUDGET - 1) + 20001 + 9 * BUDGET
-    assert credit == 30000
+    assert credit == 199 + 20001 + 9 * BUDGET
+    assert credit == 29200
 
     ledger = contract.get_ledger()
-    assert ledger["total_in"] == 30000
-    assert ledger["locked_total"] == 30000
+    assert ledger["total_in"] == 29200
+    assert ledger["locked_total"] == 29200
     assert ledger["total_out"] == 0
 
     direct_vm.sender = direct_alice
@@ -244,7 +244,9 @@ def test_a_bounty_nobody_read_is_cancelled(
         contract.cancel(bounty_id)
 
 
-def test_only_the_donor_cancels(direct_vm, direct_deploy, direct_alice, direct_bob):
+def test_only_the_donor_cancels(
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
+):
     contract = _deployed(direct_deploy)
     bounty_id = _opened(direct_vm, contract, direct_alice, direct_bob)
 
@@ -256,7 +258,7 @@ def test_only_the_donor_cancels(direct_vm, direct_deploy, direct_alice, direct_b
 
 
 def test_a_reclaim_needs_the_attempts(
-    direct_vm, direct_deploy, direct_alice, direct_bob
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
 ):
     contract = _deployed(direct_deploy)
     bounty_id = _opened(direct_vm, contract, direct_alice, direct_bob)
@@ -274,7 +276,7 @@ def test_a_reclaim_needs_the_attempts(
 
 
 def test_a_duplicate_reference_opens_one_bounty(
-    direct_vm, direct_deploy, direct_alice, direct_bob
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
 ):
     contract = _deployed(direct_deploy)
 
