@@ -22,11 +22,13 @@ and no later call reads them as a decision.
 | | |
 |---|---|
 | Network | GenLayer Studio — chainId `61999` (`0xf22f`) |
-| Contract | the address in [`deployment.json`](deployment.json), written by the Deploy Contract workflow |
-| Source revision | the first twelve characters of the SHA-256 of `contracts/Bounty.py`, recorded next to the address |
+| Contract | [`0xa1c619AEfa7D01ED20401D5881489Ec33D230167`](https://explorer-studio.genlayer.com/address/0xa1c619AEfa7D01ED20401D5881489Ec33D230167) |
+| Source revision | `3b75220f3293` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
 | Owner | none: no pause, no setter, no upgrade path |
 | Money | test GEN only |
 
+`deployment.json` records the same address and revision: the Deploy Contract
+workflow writes both together, and a fresh deployment replaces them together.
 `python scripts/verify_deployment.py` recomputes that revision from the checkout
 and fails if the contract has drifted from the recorded address.
 

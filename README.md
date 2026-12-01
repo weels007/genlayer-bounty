@@ -50,14 +50,13 @@ donor may reclaim whatever was never proved.
 
 ## Live on GenLayer Studio
 
-`deployment.json` is the single source of truth for the deployed address: the
-**Deploy Contract** workflow deploys the register once, writes the file, and
-commits it back to `main`. Until an address is recorded there, nothing is
-deployed.
+`deployment.json` is the single source of truth: the **Deploy Contract** workflow
+deploys the register once, writes the file, and commits it back to `main`.
 
 | | |
 |---|---|
-| **Contract** | [`deployment.json`](deployment.json) — written by the Deploy Contract workflow |
+| **Contract** | [`0xa1c619AEfa7D01ED20401D5881489Ec33D230167`](https://explorer-studio.genlayer.com/address/0xa1c619AEfa7D01ED20401D5881489Ec33D230167) |
+| **Source revision** | `3b75220f3293` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
 | **Network** | GenLayer Studio — chainId `61999` (`0xf22f`), test GEN only |
 | **Evidence** | [Actions](https://github.com/weels007/genlayer-bounty/actions) — direct, Studio, money paths, every deployment |
 
