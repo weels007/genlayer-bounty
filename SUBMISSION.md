@@ -28,8 +28,8 @@ and no later call reads them as a decision.
 | | |
 |---|---|
 | Network | GenLayer Studio — chainId `61999` (`0xf22f`) |
-| Contract | [`0xa1c619AEfa7D01ED20401D5881489Ec33D230167`](https://explorer-studio.genlayer.com/address/0xa1c619AEfa7D01ED20401D5881489Ec33D230167) |
-| Source revision | `3b75220f3293` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
+| Contract | [`0x9472e425720472e286C8885F3B306C13E5F6b4DA`](https://explorer-studio.genlayer.com/address/0x9472e425720472e286C8885F3B306C13E5F6b4DA) |
+| Source revision | `d85c54d0db80` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
 | Owner | none: no pause, no setter, no upgrade path |
 | Money | test GEN only |
 

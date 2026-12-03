@@ -55,8 +55,8 @@ deploys the register once, writes the file, and commits it back to `main`.
 
 | | |
 |---|---|
-| **Contract** | [`0xa1c619AEfa7D01ED20401D5881489Ec33D230167`](https://explorer-studio.genlayer.com/address/0xa1c619AEfa7D01ED20401D5881489Ec33D230167) |
-| **Source revision** | `3b75220f3293` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
+| **Contract** | [`0x9472e425720472e286C8885F3B306C13E5F6b4DA`](https://explorer-studio.genlayer.com/address/0x9472e425720472e286C8885F3B306C13E5F6b4DA) |
+| **Source revision** | `d85c54d0db80` — the first twelve characters of the SHA-256 of `contracts/Bounty.py` |
 | **Network** | GenLayer Studio — chainId `61999` (`0xf22f`), test GEN only |
 | **Evidence** | [Actions](https://github.com/weels007/genlayer-bounty/actions) — direct, Studio, money paths, every deployment |
 
