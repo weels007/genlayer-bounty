@@ -1,8 +1,8 @@
 {
   "contract": "Bounty",
   "network": "GenLayer Studio (61999)",
-  "address": "0xa1c619AEfa7D01ED20401D5881489Ec33D230167",
-  "revision": "3b75220f3293",
-  "explorer": "https://explorer-studio.genlayer.com/address/0xa1c619AEfa7D01ED20401D5881489Ec33D230167",
+  "address": "0x9472e425720472e286C8885F3B306C13E5F6b4DA",
+  "revision": "d85c54d0db80",
+  "explorer": "https://explorer-studio.genlayer.com/address/0x9472e425720472e286C8885F3B306C13E5F6b4DA",
   "min_budget": 200
 }
