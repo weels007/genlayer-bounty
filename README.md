@@ -116,8 +116,12 @@ Value enters as the donor's budget and leaves in exactly three ways.
   criterion, a worker that is the donor itself — becomes a **credit** owned by the
   sender, withdrawable with `withdraw_credit`.
 - **A proved milestone pays its share to the worker**, and only that.
-- **`reclaim`** returns whatever was never proved, and only to the donor, and only
-  once the attempts are spent.
+- **`reclaim`** returns whatever was never proved, and only to the donor, once the
+  attempts are spent **or** the bounty has sat `MAX_STALL_SECONDS` past the last
+  attestation that completed. An attestation that cannot fetch its page reverts and
+  books no attempt, so without that clock path a page that went empty or
+  unreachable would leave the rest of the budget locked forever; a share that was
+  already proved stays paid either way.
 - **`cancel`** returns the whole budget to the donor before anybody has read the
   bounty.
 - **The ledger is updated first and the transfer last**, so a failed transfer rolls
@@ -134,7 +138,7 @@ Invariant: `total_in == total_out + locked_total`, credits included.
 |---|---|---|
 | `open_bounty(title, pages, criteria, weights, worker, bounty_ref)` · payable | anyone | lock a budget behind proved milestones |
 | `attest(bounty_id)` | anyone | read every unpaid page and pay the shares it proves |
-| `reclaim(bounty_id)` | the donor, after the attempts | take back what was never proved |
+| `reclaim(bounty_id)` | the donor, after the attempts or the stall | take back what was never proved |
 | `cancel(bounty_id)` | the donor, before any read | take the whole budget back |
 | `withdraw_credit()` | anyone with a credit | take back money from a refused call |
 
@@ -157,7 +161,7 @@ Invariant: `total_in == total_out + locked_total`, credits included.
 | Re-reading a milestone to take a share back | A released bit is `1` without a fetch and a share is paid once: the second read cannot remove it. |
 | A page that changes while it is being read | Two validators that read different text produce different bits, consensus writes nothing, and the bounty books an attempt instead of paying on a reading nobody agreed on. |
 | An ungrounded citation paying a share | A quote has to appear in its own page, and one that cannot is silence, which pays nothing. |
-| Funds locked forever | `reclaim` (the donor, after the attempts), `cancel` (the donor, before any read) and `withdraw_credit` are all exits, and a finished bounty has paid the whole budget. |
+| Funds locked forever | `reclaim` (the donor, after the attempts or `MAX_STALL_SECONDS` of failed reads) and `cancel` (the donor, before any read) are both exits, and a finished bounty has paid the whole budget. An empty or unreachable page books no attempt because the failure reverts, so the clock is the exit that needs no further reading. |
 | Moves the goalposts | The title, the pages, the criteria, the weights and the worker are written once and never edited. |
 | SSRF through a page | `https` only, no IP literal, no single-label host, no metadata aliases, alphabetic TLD. |
 | Replay opening a second bounty | The reference is caller-scoped and recorded once. |
@@ -178,7 +182,7 @@ Residual risks, stated plainly:
 
 | Suite | What it covers | Run |
 |---|---|---|
-| **Direct** | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim, the cancel, and the consensus that binds the bits | `pytest tests/direct -v` |
+| **Direct** | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim after the attempts and after the stall, the cancel, and the consensus that binds the bits | `pytest tests/direct -v` |
 | **Studio** | the deployed register: a page that can prove nothing pays nothing, a dispute with the attempts, a stranger reaching for the pool, and a live reading whose payout is checked twice — the ledger moves and the contract's real balance falls | `pytest tests/integration -v -s` |
 | **End to end** | the money paths without a model: a budget below the floor, the credit taken back, a duplicate reference, a self-worker, a split that is not a whole, a stranger cancelling, an unearned reclaim, and a cancel that returns the budget | `pytest tests/e2e -v -s` |
 

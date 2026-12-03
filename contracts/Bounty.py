@@ -16,8 +16,11 @@ not proven simply stays unpaid, and after `MAX_ATTEMPTS` attestations the donor 
 reclaim whatever was never proved.
 
 Money enters as the donor's budget and leaves in exactly three ways: a proven
-milestone pays the worker its share, the donor reclaims what was never proved once
-the attempts are spent, and the donor cancels a bounty that has never been read.
+milestone pays the worker its share, the donor reclaims what was never proved
+once the attempts are spent or the bounty has gone quiet past its stall, and the
+donor cancels a bounty that has never been read. A page that cannot be fetched
+reverts, so it books no attempt; the time-bounded reclaim is the exit that needs
+no further reading.
 """
 
 import json
@@ -71,6 +74,12 @@ MAX_BOUNTIES = 500
 # attempt, moves no money, and after this many of them the donor may reclaim what
 # was never proved.
 MAX_ATTEMPTS = 3
+# An attestation that cannot fetch its page reverts before the code that books the
+# attempt runs, so an empty or unreachable page never advances `MAX_ATTEMPTS` and
+# the rest of the budget would stay locked. This exit is bounded by the clock
+# instead: once a bounty has sat this long past the last attestation that
+# completed, the donor may reclaim whatever was never proved.
+MAX_STALL_SECONDS = 2 * 86400
 
 BLOCKED_HOST_SUFFIXES = (".local", ".internal", ".localhost", ".nip.io", ".sslip.io")
 BLOCKED_HOST_KEYWORDS = ("localhost", "metadata.google", "127.", "0.0.0.0", "169.254.")
@@ -814,10 +823,15 @@ Rules:
 
     @gl.public.write
     def reclaim(self, bounty_id: str) -> None:
-        """Take back whatever was never proved, once the attempts are spent.
+        """Take back whatever was never proved, once the reads have stopped.
 
-        Only the donor, and only after `MAX_ATTEMPTS` attestations: a bounty that
-        nobody has finished reading is not abandoned by its own author.
+        Only the donor, and either after `MAX_ATTEMPTS` attestations or once the
+        bounty has sat `MAX_STALL_SECONDS` past the last attestation that
+        completed. An attestation that cannot fetch its page reverts, so it books
+        no attempt at all: without the second path a bounty whose page went empty
+        or unreachable could never be reclaimed, and the rest of the budget would
+        stay locked forever. A share that was already proved stays paid and stays
+        on the ledger.
         """
         if bounty_id not in self.bounties:
             raise gl.vm.UserError(ERROR_EXPECTED + ":unknown_bounty")
@@ -827,7 +841,9 @@ Rules:
             raise gl.vm.UserError(ERROR_EXPECTED + ":bounty_closed")
         if not _addr_eq(bounty.donor, gl.message.sender_address):
             raise gl.vm.UserError(ERROR_EXPECTED + ":not_donor")
-        if int(bounty.attempts) < MAX_ATTEMPTS:
+        if int(bounty.attempts) < MAX_ATTEMPTS and _now_ts() < int(
+            bounty.updated_ts
+        ) + MAX_STALL_SECONDS:
             raise gl.vm.UserError(ERROR_EXPECTED + ":not_reclaimable")
 
         remainder = int(bounty.budget) - int(bounty.released_total)
@@ -981,6 +997,7 @@ Rules:
             "max_page_chars": MAX_PAGE_CHARS,
             "min_quote_chars": MIN_QUOTE_CHARS,
             "max_attempts": MAX_ATTEMPTS,
+            "max_stall_seconds": MAX_STALL_SECONDS,
             "max_bounties": MAX_BOUNTIES,
             "answers": list(ANSWERS),
             "statuses": [BOUNTY_OPEN, BOUNTY_DONE, BOUNTY_CLOSED],

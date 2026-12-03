@@ -387,3 +387,70 @@ def test_an_unknown_bounty_is_never_read(direct_deploy):
         contract.attest("bo-404")
     with pytest.raises(Exception):
         contract.get_milestones("bo-404")
+
+
+
+def test_a_page_that_never_reads_again_lets_the_donor_reclaim(
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
+):
+    """Every later attestation failing books no attempt, so reclaim needs the clock.
+
+    An attestation that cannot fetch its page rolls back with the attempt, so
+    `MAX_ATTEMPTS` is never reached and the rest of the budget would stay
+    locked. The new path is bounded by the clock instead.
+    """
+    direct_vm.warp("2025-01-01T00:00:00Z")
+    contract = _deployed(direct_deploy)
+    bounty_id = _opened(direct_vm, contract, direct_alice, direct_bob)
+
+    _mock_pages(direct_vm)
+    _mock_answer(direct_vm, r"work\.example\.com/one", "SILENT", "")
+    _mock_answer(direct_vm, r"work\.example\.com/two", "SILENT", "")
+    assert _attested(direct_vm, contract, direct_owner, bounty_id) == "00"
+
+    assert contract.get_bounty(bounty_id)["attempts"] == 1
+
+    direct_vm.sender = direct_alice
+    with direct_vm.expect_revert("[EXPECTED]:not_reclaimable"):
+        contract.reclaim(bounty_id)
+
+    direct_vm.warp("2025-01-04T00:00:00Z")
+    contract.reclaim(bounty_id)
+
+    record = contract.get_bounty(bounty_id)
+    assert record["status"] == "CLOSED"
+    assert record["released_total"] == 0
+
+    ledger = contract.get_ledger()
+    assert ledger["total_out"] == BUDGET
+    assert ledger["locked_total"] == 0
+    assert ledger["total_in"] == ledger["total_out"] + ledger["locked_total"]
+
+
+def test_a_reclaim_after_a_stall_keeps_the_shares_already_paid(
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
+):
+    direct_vm.warp("2025-01-01T00:00:00Z")
+    contract = _deployed(direct_deploy)
+    bounty_id = _opened(direct_vm, contract, direct_alice, direct_bob)
+
+    _mock_pages(direct_vm)
+    _mock_answer(direct_vm, r"work\.example\.com/one", "PROVEN", ONE_QUOTE)
+    _mock_answer(direct_vm, r"work\.example\.com/two", "SILENT", "")
+    assert _attested(direct_vm, contract, direct_owner, bounty_id) == "10"
+
+    record = contract.get_bounty(bounty_id)
+    assert record["released_total"] == 600, "1000 × 6000 ÷ 10000"
+
+    direct_vm.warp("2025-01-04T00:00:00Z")
+    direct_vm.sender = direct_alice
+    contract.reclaim(bounty_id)
+
+    record = contract.get_bounty(bounty_id)
+    assert record["status"] == "CLOSED"
+    assert record["released_total"] == 600, "a share that was proved stays paid"
+
+    ledger = contract.get_ledger()
+    assert ledger["total_out"] == BUDGET
+    assert ledger["locked_total"] == 0
+    assert ledger["total_in"] == ledger["total_out"] + ledger["locked_total"]

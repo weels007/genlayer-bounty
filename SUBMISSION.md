@@ -14,6 +14,12 @@ string with one bit per milestone. A bit of `1` pays that milestone's share to t
 worker. A bit of `0` pays nothing and is not an accusation: the committee can
 prove that a page shows the work and it cannot prove the absence of work.
 
+An attestation that cannot fetch its page reverts, so it books no attempt and
+`MAX_ATTEMPTS` is never reached by a page that stays empty or unreachable. The
+donor's `reclaim` therefore also opens once the bounty has sat
+`MAX_STALL_SECONDS` past the last attestation that completed: a share that was
+already proved stays paid, and only what was never proved goes back.
+
 The quotes and the digests are stored so a reader can check what each page said,
 and no later call reads them as a decision.
 
@@ -36,7 +42,7 @@ and fails if the contract has drifted from the recorded address.
 
 | Suite | Proves |
 |---|---|
-| **Direct**, in memory | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim, the cancel, the validator's agreement on the bits, and the ledger invariant |
+| **Direct**, in memory | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim after the attempts and after the stall, the cancel, the validator's agreement on the bits, and the ledger invariant |
 | **Studio**, live | a page that can prove nothing pays nothing, the attempts that follow, a stranger reaching for the pool, and a live reading whose payout is checked twice: the ledger moves, and the contract's real balance falls |
 | **Money paths**, live | a budget below the floor as a credit and the credit withdrawn, a duplicate reference, a self-worker, a split that is not a whole, a stranger cancelling, an unearned reclaim, and a cancel that returns the whole budget |
 | **Lint** | `genvm-lint check contracts/Bounty.py` |
