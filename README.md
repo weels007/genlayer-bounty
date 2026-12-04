@@ -182,7 +182,7 @@ Residual risks, stated plainly:
 
 | Suite | What it covers | Run |
 |---|---|---|
-| **Direct** | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim after the attempts and after the stall, the cancel, and the consensus that binds the bits | `pytest tests/direct -v` |
+| **Direct** | opening, every refusal as a credit, the split, the per-milestone grounding, a partial payout, the dust rule, the attempt cap, the reclaim after the attempts, after a read that fails and after the stall, the cancel, and the consensus that binds the bits | `pytest tests/direct -v` |
 | **Studio** | the deployed register: a page that can prove nothing pays nothing, a dispute with the attempts, a stranger reaching for the pool, and a live reading whose payout is checked twice — the ledger moves and the contract's real balance falls | `pytest tests/integration -v -s` |
 | **End to end** | the money paths without a model: a budget below the floor, the credit taken back, a duplicate reference, a self-worker, a split that is not a whole, a stranger cancelling, an unearned reclaim, and a cancel that returns the budget | `pytest tests/e2e -v -s` |
 

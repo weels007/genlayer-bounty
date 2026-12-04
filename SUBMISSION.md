@@ -54,6 +54,19 @@ deployed address. The evidence is the
 The live suites sign with throwaway Studio accounts that live in Actions secrets —
 one donor and one stranger — so no key material is committed.
 
+## The review, point by point
+
+| Asked for | Where it is proven |
+|---|---|
+| A bounded donor recovery after the first attestation, when an unpaid page becomes empty or unreachable | `tests/direct/test_milestones.py::test_a_later_attestation_that_fails_still_lets_the_donor_reclaim` — one share is proved, the next read finds an empty page and reverts without booking an attempt, `reclaim` is refused for the worker and then returns the rest on the clock; `::test_a_page_that_never_reads_again_lets_the_donor_reclaim` and `::test_a_reclaim_after_a_stall_keeps_the_shares_already_paid` cover the same clock with no further read at all |
+| That the paid shares and the ledger accounting survive it | the same three tests assert `released_total` unchanged and `total_in == total_out + locked_total` after the refund |
+| Recovery on the deployed register, not only in memory | `tests/integration/test_bounty.py::test_04_the_attempts_then_the_donor_reclaims` — three undecided readings on an ungroundable page, then the donor's budget comes back and the contract's real balance falls by exactly 200 |
+
+The clock paths run in memory because `MAX_STALL_SECONDS` is chain time: a live run
+cannot wait it out, and a page that has gone empty reverts before any attempt is
+booked, which is the state the review is about. The deployed register still proves
+the attempt-capped reclaim and the family of refusals.
+
 ## Limits, stated plainly
 
 - **A budget is only worth what a page says.** A milestone is paid for a sentence

@@ -454,3 +454,53 @@ def test_a_reclaim_after_a_stall_keeps_the_shares_already_paid(
     assert ledger["total_out"] == BUDGET
     assert ledger["locked_total"] == 0
     assert ledger["total_in"] == ledger["total_out"] + ledger["locked_total"]
+
+
+
+def test_a_later_attestation_that_fails_still_lets_the_donor_reclaim(
+    direct_vm, direct_deploy, direct_alice, direct_bob, direct_owner
+):
+    """After the first attestation, a page that goes empty makes the next read fail.
+
+    That failure reverts, so no attempt is booked: the attempts stay at one and
+    `reclaim` would need three. The clock is the exit, and the share that was
+    already proved stays paid and stays on the ledger.
+    """
+    direct_vm.warp("2025-01-01T00:00:00Z")
+    contract = _deployed(direct_deploy)
+    bounty_id = _opened(direct_vm, contract, direct_alice, direct_bob)
+
+    _mock_both(direct_vm, second=("SILENT", ""))
+    assert _attested(direct_vm, contract, direct_owner, bounty_id) == "10"
+
+    record = contract.get_bounty(bounty_id)
+    assert record["attempts"] == 1
+    assert record["released_total"] == 600
+
+    direct_vm.clear_mocks()
+    direct_vm.mock_web(r".*work\.example\.com.*", {"status": 200, "body": ""})
+
+    direct_vm.sender = direct_owner
+    with direct_vm.expect_revert("[EXTERNAL]:empty_page"):
+        contract.attest(bounty_id)
+
+    record = contract.get_bounty(bounty_id)
+    assert record["status"] == "OPEN"
+    assert record["attempts"] == 1, "a read that failed must book no attempt"
+    assert record["released_total"] == 600
+
+    direct_vm.sender = direct_alice
+    with direct_vm.expect_revert("[EXPECTED]:not_reclaimable"):
+        contract.reclaim(bounty_id)
+
+    direct_vm.warp("2025-01-04T00:00:00Z")
+    contract.reclaim(bounty_id)
+
+    record = contract.get_bounty(bounty_id)
+    assert record["status"] == "CLOSED"
+    assert record["released_total"] == 600, "a share that was proved stays paid"
+
+    ledger = contract.get_ledger()
+    assert ledger["total_out"] == BUDGET
+    assert ledger["locked_total"] == 0
+    assert ledger["total_in"] == ledger["total_out"] + ledger["locked_total"]
