@@ -188,6 +188,38 @@ def _expect_ok(client, account, contract, method, args=None, value=0, verify=Non
     raise AssertionError(f"{method} did not reach consensus: {result}")
 
 
+def _refusal(client, account, contract, method, args=None, value=0, credit=None):
+    """Send a call the contract must refuse, and return the receipt that shows it.
+
+    A receipt the network never decided changed nothing, so the call is sent again;
+    a decided receipt is never sent twice, so one refusal cannot be credited twice.
+    The credit is then read a few times, because a read straight after a receipt
+    can still be answered by a replica that has not caught up with it.
+    """
+    result = None
+    for attempt in range(3):
+        result = _attempt(client, account, contract, method, args, value)
+        if isinstance(result, dict) and result.get("status_name") in (
+            "ACCEPTED",
+            "FINALIZED",
+        ):
+            break
+        if attempt < 2:
+            print(f"  {method}: the call was not decided, sending it again")
+            time.sleep(RETRY_PAUSE)
+    assert isinstance(result, dict) and result.get("status_name") in (
+        "ACCEPTED",
+        "FINALIZED",
+    ), f"{method} never reached a decision: {result}"
+
+    if credit is not None:
+        for _ in range(3):
+            if _credit(client, contract, account) >= credit:
+                break
+            time.sleep(RETRY_PAUSE)
+    return result
+
+
 def _read(client, contract, method, args=None):
     last = None
     for attempt in range(3):
@@ -280,8 +312,14 @@ def test_02_a_budget_below_the_floor_is_a_credit(client, account, contract):
     before = len(_bounty_ids(client, contract))
     credit_before = _credit(client, contract, account)
 
-    result = _attempt(
-        client, account, contract, "open_bounty", _args("e2e-floor"), BUDGET - 1
+    result = _refusal(
+        client,
+        account,
+        contract,
+        "open_bounty",
+        _args("e2e-floor"),
+        BUDGET - 1,
+        credit=credit_before + (BUDGET - 1),
     )
     assert len(_bounty_ids(client, contract)) == before, (
         "a budget below the floor opened a bounty: " f"{result}"
@@ -321,13 +359,21 @@ def test_04_a_duplicate_reference_is_a_credit(client, account, contract):
     before = len(_bounty_ids(client, contract))
     credit_before = _credit(client, contract, account)
 
-    result = _attempt(
-        client, account, contract, "open_bounty", _args(ref), BUDGET
+    result = _refusal(
+        client,
+        account,
+        contract,
+        "open_bounty",
+        _args(ref),
+        BUDGET,
+        credit=credit_before + BUDGET,
     )
     assert len(_bounty_ids(client, contract)) == before, (
         "a duplicate reference opened a second bounty: " f"{result}"
     )
-    assert _credit(client, contract, account) == credit_before + BUDGET
+    assert _credit(client, contract, account) == credit_before + BUDGET, (
+        "a duplicate reference was not left as a credit: " f"{result}"
+    )
     assert _invariant_holds(client, contract)
 
 
@@ -335,18 +381,21 @@ def test_05_a_self_worker_is_a_credit(client, account, contract):
     before = len(_bounty_ids(client, contract))
     credit_before = _credit(client, contract, account)
 
-    result = _attempt(
+    result = _refusal(
         client,
         account,
         contract,
         "open_bounty",
         _args("e2e-self", worker=account.address),
         BUDGET,
+        credit=credit_before + BUDGET,
     )
     assert len(_bounty_ids(client, contract)) == before, (
         "the donor opened a bounty on itself: " f"{result}"
     )
-    assert _credit(client, contract, account) == credit_before + BUDGET
+    assert _credit(client, contract, account) == credit_before + BUDGET, (
+        "the self-worker bounty was not left as a credit: " f"{result}"
+    )
     assert _invariant_holds(client, contract)
 
 
@@ -354,18 +403,21 @@ def test_06_a_split_that_is_not_a_whole_is_a_credit(client, account, contract):
     before = len(_bounty_ids(client, contract))
     credit_before = _credit(client, contract, account)
 
-    result = _attempt(
+    result = _refusal(
         client,
         account,
         contract,
         "open_bounty",
         _args("e2e-split", weights=[6000, 3000]),
         BUDGET,
+        credit=credit_before + BUDGET,
     )
     assert len(_bounty_ids(client, contract)) == before, (
         "a split of 90 percent opened a bounty: " f"{result}"
     )
-    assert _credit(client, contract, account) == credit_before + BUDGET
+    assert _credit(client, contract, account) == credit_before + BUDGET, (
+        "a split that is not a whole was not left as a credit: " f"{result}"
+    )
     assert _invariant_holds(client, contract)
 
 
